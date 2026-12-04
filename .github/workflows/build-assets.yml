@@ -40,7 +40,10 @@ jobs:
 
       - name: bundle
         working-directory: ass
-        run: python3 ./manage.py bundle "$PROJECT" --profile=ci | grep "^ARTIFACT=" >> "$GITHUB_ENV"
+        run: |
+          FMT_ARGS="--format dir"
+          if [ "${{ github.ref_type }}" = "tag" ]; then FMT_ARGS=""; fi
+          python3 ./manage.py bundle "$PROJECT" --profile=ci $FMT_ARGS | grep "^ARTIFACT=" >> "$GITHUB_ENV"
 
       - name: upload artifact
         uses: actions/upload-artifact@v7
