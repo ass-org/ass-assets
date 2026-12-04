@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "packs": [
+    {
+      "id": "kenney_ui_pack",
+      "name": "Kenney UI Pack",
+      "slug": "ui-pack",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/ui-pack",
+      "pixel_art": false,
+      "include_keywords": ["button_rectangle_border", "button_rectangle_depth_border", "button_square_border"],
+      "path_contains": ["Default/"],
+      "max_frames": 15,
+      "outset_scale": 1.0,
+      "title_slot": {
+        "anchor": "top_left",
+        "offset_px": [16, 4],
+        "baseline_y_px": 20,
+        "max_height_px": 18,
+        "align": "left"
+      }
+    },
+    {
+      "id": "kenney_ui_pixel_adventure",
+      "name": "Kenney UI Pack: Pixel Adventure",
+      "slug": "ui-pack-pixel-adventure",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/ui-pack-pixel-adventure",
+      "pixel_art": true,
+      "include_keywords": ["tile_00"],
+      "path_contains": ["Large tiles/Thick outline/"],
+      "max_frames": 20,
+      "outset_scale": 2.0,
+      "title_slot": {
+        "anchor": "top_left",
+        "offset_px": [14, 4],
+        "baseline_y_px": 18,
+        "max_height_px": 16,
+        "align": "left"
+      }
+    },
+    {
+      "id": "kenney_fantasy_ui_borders",
+      "name": "Kenney Fantasy UI Borders",
+      "slug": "fantasy-ui-borders",
+      "license": "CC0-1.0",
+      "source_url": "https://kenney.nl/assets/fantasy-ui-borders",
+      "pixel_art": false,
+      "include_keywords": ["panel-border", "panel-transparent-border", "border"],
+      "path_contains": ["PNG/", "Default/"],
+      "max_frames": 24,
+      "outset_scale": 1.0,
+      "title_slot": {
+        "anchor": "top_center",
+        "offset_px": [0, 4],
+        "baseline_y_px": 20,
+        "max_height_px": 18,
+        "align": "center"
+      }
+    }
+  ]
+}
