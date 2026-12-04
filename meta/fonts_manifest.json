@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "fonts": [
+    {
+      "id": "inter",
+      "name": "Inter",
+      "version": "4.1",
+      "license": "OFL-1.1",
+      "download_url": "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip",
+      "files": ["InterVariable.ttf", "Inter-Regular.otf", "Inter-Bold.otf"]
+    },
+    {
+      "id": "jetbrains_mono",
+      "name": "JetBrains Mono",
+      "version": "2.304",
+      "license": "OFL-1.1",
+      "download_url": "https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip",
+      "files": ["JetBrainsMono-Regular.ttf", "JetBrainsMono-Bold.ttf"]
+    },
+    {
+      "id": "lucide",
+      "name": "Lucide Icons",
+      "version": "1.81.0",
+      "license": "ISC",
+      "download_url": "https://github.com/lucide-icons/lucide/releases/download/1.81.0/lucide-font-1.81.0.zip",
+      "files": ["lucide.ttf"]
+    }
+  ]
+}

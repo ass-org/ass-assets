@@ -20,14 +20,12 @@ import os
 import re
 import shutil
 import struct
-import subprocess
 import tempfile
-import urllib.request
 import zipfile
 from pathlib import Path
 
 from manage_lib.build_helpers import get_project_install_dir
-from manage_lib.utils import create_zip_archive, resolve_install_root
+from manage_lib.utils import create_zip_archive, download_file, resolve_install_root
 
 logger = logging.getLogger(__name__)
 
@@ -37,17 +35,6 @@ def _png_dimensions(data: bytes) -> tuple[int, int]:
         w, h = struct.unpack(">II", data[16:24])
         return int(w), int(h)
     return 0, 0
-
-def _download_pack(url: str, dest_zip: Path) -> None:
-    if dest_zip.is_file() and dest_zip.stat().st_size > 0:
-        logger.info(f"[assets] Cached: {dest_zip.name}")
-        return
-    dest_zip.parent.mkdir(parents=True, exist_ok=True)
-    logger.info(f"[assets] Downloading {url} -> {dest_zip.name}")
-    if shutil.which("curl"):
-        subprocess.run(["curl", "-fsSL", "-o", str(dest_zip), url], check=True)
-    else:
-        urllib.request.urlretrieve(url, dest_zip)
 
 
 def _stage_pack(pack: dict, zip_path: Path, out_root: Path) -> int:
@@ -133,12 +120,38 @@ def _stage_pack(pack: dict, zip_path: Path, out_root: Path) -> int:
     return len(frames)
 
 
+def _stage_fonts(fonts_manifest: dict, dl_dir: Path, out_fonts: Path) -> int:
+    out_fonts.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for font in fonts_manifest.get("fonts", []):
+        zip_path = dl_dir / f"font_{font['id']}.zip"
+        if not zip_path.is_file():
+            logger.warning(f"[assets] Missing font archive {zip_path}; run 'manage.py setup assets' first.")
+            continue
+        wanted = {f.lower() for f in font.get("files", [])}
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            for name in sorted(zf.namelist()):
+                if name.endswith("/"):
+                    continue
+                base = Path(name).name
+                if base.lower() in wanted:
+                    (out_fonts / base).write_bytes(zf.read(name))
+                    count += 1
+    return count
+
+
 def do_setup(context, proj, proj_dir: Path) -> None:
     manifest_path = proj_dir / "meta" / "9slice_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     dl_dir = proj_dir / "downloads"
     for pack in manifest.get("packs", []):
-        _download_pack(pack["download_url"], dl_dir / f"{pack['id']}.zip")
+        download_file(pack["download_url"], dl_dir / f"{pack['id']}.zip", sha256=pack.get("sha256", ""))
+
+    fonts_path = proj_dir / "meta" / "fonts_manifest.json"
+    if fonts_path.is_file():
+        fonts_manifest = json.loads(fonts_path.read_text(encoding="utf-8"))
+        for font in fonts_manifest.get("fonts", []):
+            download_file(font["download_url"], dl_dir / f"font_{font['id']}.zip", sha256=font.get("sha256", ""))
 
 
 def do_install(context, proj, proj_dir: Path) -> None:
@@ -149,11 +162,18 @@ def do_install(context, proj, proj_dir: Path) -> None:
     if context.options.profile == "distro":
         cli_prefix = getattr(context.options, "install_prefix", None)
         root = resolve_install_root(Path("/usr"), cli_prefix)
-        out_root = root / "share" / "ass" / "assets" / "9slice"
+        out_assets = root / "share" / "ass" / "assets"
     else:
-        out_root = get_project_install_dir(context, proj.name) / "9slice"
+        out_assets = get_project_install_dir(context, proj.name)
 
+    out_9slice = out_assets / "9slice"
     total = 0
     for pack in manifest.get("packs", []):
-        total += _stage_pack(pack, dl_dir / f"{pack['id']}.zip", out_root)
-    logger.info(f"[assets] Staged {total} 9-slice frames into {out_root}")
+        total += _stage_pack(pack, dl_dir / f"{pack['id']}.zip", out_9slice)
+    logger.info(f"[assets] Staged {total} 9-slice frames into {out_9slice}")
+
+    fonts_path = proj_dir / "meta" / "fonts_manifest.json"
+    if fonts_path.is_file():
+        fonts_manifest = json.loads(fonts_path.read_text(encoding="utf-8"))
+        n_fonts = _stage_fonts(fonts_manifest, dl_dir, out_assets / "fonts")
+        logger.info(f"[assets] Staged {n_fonts} font file(s) into {out_assets / 'fonts'}")
