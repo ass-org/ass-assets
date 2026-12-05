@@ -100,7 +100,7 @@ def _stage_pack(pack: dict, zip_path: Path, out_root: Path) -> int:
             "id": pack["id"],
             "name": pack["name"],
             "license": pack["license"],
-            "source_url": pack["source_url"],
+            "project_home": pack["project_home"],
             "frames": frames,
         }
         (pack_dir / "pack.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
@@ -109,7 +109,7 @@ def _stage_pack(pack: dict, zip_path: Path, out_root: Path) -> int:
             f"{'=' * 50}\n\n"
             f"This archive is a lightweight repack of '{pack['name']}' containing only\n"
             f"the 9-slice frame assets used by Advanced Streaming Software (ASS).\n\n"
-            f"Original pack : {pack['source_url']}\n"
+            f"Original pack : {pack['project_home']}\n"
             f"License       : {pack['license']}\n\n"
             f"If you enjoy these assets, please consider supporting the creator:\n"
             f"  https://kenney.nl/donate\n"

@@ -6,7 +6,9 @@
       "name": "Inter",
       "version": "4.1",
       "license": "OFL-1.1",
-      "download_url": "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip",
+      "project_home": "https://github.com/rsms/inter",
+      "download_url": "https://ass-project.org/mirror/assets/Inter-4.1.zip",
+      "sha256": "9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e",
       "files": ["InterVariable.ttf", "Inter-Regular.otf", "Inter-Bold.otf"]
     },
     {
@@ -14,15 +16,19 @@
       "name": "JetBrains Mono",
       "version": "2.304",
       "license": "OFL-1.1",
-      "download_url": "https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip",
+      "project_home": "https://github.com/JetBrains/JetBrainsMono",
+      "download_url": "https://ass-project.org/mirror/assets/JetBrainsMono-2.304.zip",
+      "sha256": "6f6376c6ed2960ea8a963cd7387ec9d76e3f629125bc33d1fdcd7eb7012f7bbf",
       "files": ["JetBrainsMono-Regular.ttf", "JetBrainsMono-Bold.ttf"]
     },
     {
       "id": "lucide",
       "name": "Lucide Icons",
-      "version": "1.81.0",
+      "version": "1.88.0",
       "license": "ISC",
-      "download_url": "https://github.com/lucide-icons/lucide/releases/download/1.81.0/lucide-font-1.81.0.zip",
+      "project_home": "https://github.com/lucide-icons/lucide",
+      "download_url": "https://ass-project.org/mirror/assets/lucide-font-1.88.0.zip",
+      "sha256": "3d6897f9d557af354602445dfd414c7d955d7eb4d4b7cb3859f5408c2f5c24f0",
       "files": ["lucide.ttf"]
     }
   ]
