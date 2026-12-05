@@ -32,18 +32,18 @@ jobs:
 
       - name: setup
         working-directory: ass
-        run: python3 ./manage.py setup "$PROJECT" --profile=ci
+        run: python3 ./manage.py setup "$PROJECT" --dist=portable
 
       - name: install
         working-directory: ass
-        run: python3 ./manage.py install "$PROJECT" --profile=ci
+        run: python3 ./manage.py install "$PROJECT" --dist=portable
 
       - name: bundle
         working-directory: ass
         run: |
           FMT_ARGS="--format dir"
           if [ "${{ github.ref_type }}" = "tag" ]; then FMT_ARGS=""; fi
-          python3 ./manage.py bundle "$PROJECT" --profile=ci $FMT_ARGS | grep "^ARTIFACT=" >> "$GITHUB_ENV"
+          python3 ./manage.py bundle "$PROJECT" --dist=portable $FMT_ARGS | grep "^ARTIFACT=" >> "$GITHUB_ENV"
 
       - name: upload artifact
         uses: actions/upload-artifact@v7

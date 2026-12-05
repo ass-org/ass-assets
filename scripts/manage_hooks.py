@@ -159,7 +159,7 @@ def do_install(context, proj, proj_dir: Path) -> None:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     dl_dir = proj_dir / "downloads"
 
-    if context.options.profile == "distro":
+    if context.options.dist == "distro":
         cli_prefix = getattr(context.options, "install_prefix", None)
         root = resolve_install_root(Path("/usr"), cli_prefix)
         out_assets = root / "share" / "ass" / "assets"
