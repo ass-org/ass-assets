@@ -9,7 +9,7 @@
       "project_home": "https://github.com/rsms/inter",
       "download_url": "https://ass-project.org/mirror/assets/Inter-4.1.zip",
       "sha256": "9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e",
-      "files": ["InterVariable.ttf", "Inter-Regular.otf", "Inter-Bold.otf"]
+      "files": ["InterVariable.ttf", "Inter-Regular.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf"]
     },
     {
       "id": "jetbrains_mono",

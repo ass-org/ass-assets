@@ -16,6 +16,7 @@
 
 import json
 import logging
+import shutil
 import re
 import struct
 import tempfile
@@ -56,9 +57,9 @@ def _stage_pack(pack: dict, zip_path: Path, out_root: Path) -> int:
                 lower = name.lower()
                 fname_orig = Path(name).name
                 if fname_orig.lower().startswith(("license", "ofl", "copying")):
-                    lic_dir = out_9slice / "licenses"
+                    lic_dir = pack_dir / "licenses"
                     lic_dir.mkdir(parents=True, exist_ok=True)
-                    (lic_dir / f"{pack['id']}_{fname_orig}").write_bytes(src.read(name))
+                    (lic_dir / f"{pack['id']}_{fname_orig}").write_bytes(zf.read(name))
                     continue
                 if lower.endswith(".url"):
                     (pack_dir / fname_orig).write_bytes(zf.read(name))
@@ -151,7 +152,7 @@ def do_setup(context, proj, proj_dir: Path) -> None:
         logger.info("[assets] Skipping downloads in distro mode (provided by ass-assets package).")
         return
     manifest = json.loads((proj_dir / "meta" / "9slice_manifest.json").read_text(encoding="utf-8"))
-    dl_dir = proj_dir / "downloads"
+    dl_dir = proj_dir / "download"
     for pack in manifest.get("packs", []):
         download_file(pack["download_url"], dl_dir / f"{pack['id']}.zip", sha256=pack.get("sha256", ""))
 
@@ -162,23 +163,35 @@ def do_setup(context, proj, proj_dir: Path) -> None:
             download_file(font["download_url"], dl_dir / f"font_{font['id']}.zip", sha256=font.get("sha256", ""))
 
 
-def do_install(context, proj, proj_dir: Path) -> None:
+def do_build(context, proj, proj_dir: Path) -> None:
     if context.options.dist == "distro":
         logger.info("[assets] Skipping staging in distro mode (provided by ass-assets package).")
         return
     manifest = json.loads((proj_dir / "meta" / "9slice_manifest.json").read_text(encoding="utf-8"))
-    dl_dir = proj_dir / "downloads"
-    if context.options.dist == "distro":
-        cli_prefix = getattr(context.options, "install_prefix", None)
-        out_assets = resolve_install_root(Path("/usr"), cli_prefix) / "share" / "ass" / "assets"
-    else:
-        out_assets = get_project_install_dir(context, proj.name)
+    dl_dir = proj_dir / "download"
+    stage = proj_dir / "build" / "stage"
+    if stage.exists():
+        shutil.rmtree(stage)
 
-    out_9slice = out_assets / "9slice"
+    out_9slice = stage / "9slice"
     total = sum(_stage_pack(pack, dl_dir / f"{pack['id']}.zip", out_9slice) for pack in manifest.get("packs", []))
     logger.info(f"[assets] Staged {total} 9-slice frames into {out_9slice}")
 
     fonts_path = proj_dir / "meta" / "fonts_manifest.json"
     if fonts_path.is_file():
-        n_fonts = _stage_fonts(json.loads(fonts_path.read_text(encoding="utf-8")), dl_dir, out_assets / "fonts")
-        logger.info(f"[assets] Staged {n_fonts} font file(s) into {out_assets / 'fonts'}")
+        n_fonts = _stage_fonts(json.loads(fonts_path.read_text(encoding="utf-8")), dl_dir, stage / "fonts")
+        logger.info(f"[assets] Staged {n_fonts} font file(s) into {stage / 'fonts'}")
+
+
+def do_install(context, proj, proj_dir: Path) -> None:
+    if context.options.dist == "distro":
+        logger.info("[assets] Skipping install in distro mode (provided by ass-assets package).")
+        return
+    stage = proj_dir / "build" / "stage"
+    if not stage.is_dir():
+        raise FileNotFoundError(f"[assets] Staged output not found at {stage}. Run 'manage.py build assets' first.")
+    inst_dir = get_project_install_dir(context, proj.name)
+    if inst_dir.exists():
+        shutil.rmtree(inst_dir)
+    shutil.copytree(stage, inst_dir, symlinks=True)
+    logger.info(f"[assets] Installed {stage} -> {inst_dir}")
