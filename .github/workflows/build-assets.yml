@@ -34,6 +34,10 @@ jobs:
         working-directory: ass
         run: python3 ./manage.py setup "$PROJECT" --dist=portable
 
+      - name: build
+        working-directory: ass
+        run: python3 ./manage.py build "$PROJECT" --dist=portable
+
       - name: install
         working-directory: ass
         run: python3 ./manage.py install "$PROJECT" --dist=portable
