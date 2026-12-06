@@ -1,3 +1,5 @@
 downloads/
+staged/
 __pycache__/
 *.pyc
+.DS_Store

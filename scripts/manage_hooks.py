@@ -1,4 +1,4 @@
-# ASS (Advanced Streaming Software) - manage.py per-project hooks
+# ASS Assets - manage.py per-project hooks (9-slice .zip repack + fonts)
 # This file is part of ASS.
 #
 # ASS is free software: you can redistribute it and/or modify it under the terms of the Affero GNU
@@ -16,9 +16,7 @@
 
 import json
 import logging
-import os
 import re
-import shutil
 import struct
 import tempfile
 import zipfile
@@ -57,8 +55,12 @@ def _stage_pack(pack: dict, zip_path: Path, out_root: Path) -> int:
                     continue
                 lower = name.lower()
                 fname_orig = Path(name).name
-                # Preserve upstream license and .url files at pack root
-                if lower.endswith(".url") or fname_orig.lower() in ("license.txt", "license.md", "license"):
+                if fname_orig.lower().startswith(("license", "ofl", "copying")):
+                    lic_dir = out_9slice / "licenses"
+                    lic_dir.mkdir(parents=True, exist_ok=True)
+                    (lic_dir / f"{pack['id']}_{fname_orig}").write_bytes(src.read(name))
+                    continue
+                if lower.endswith(".url"):
                     (pack_dir / fname_orig).write_bytes(zf.read(name))
                     continue
                 if not lower.endswith(".png"):
@@ -137,12 +139,18 @@ def _stage_fonts(fonts_manifest: dict, dl_dir: Path, out_fonts: Path) -> int:
                 if base.lower() in wanted:
                     (out_fonts / base).write_bytes(zf.read(name))
                     count += 1
+                elif base.lower().startswith(("license", "ofl", "copying")):
+                    lic_dir = out_fonts / "licenses"
+                    lic_dir.mkdir(parents=True, exist_ok=True)
+                    (lic_dir / f"{font['id']}_{base}").write_bytes(zf.read(name))
     return count
 
 
 def do_setup(context, proj, proj_dir: Path) -> None:
-    manifest_path = proj_dir / "meta" / "9slice_manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if context.options.dist == "distro":
+        logger.info("[assets] Skipping downloads in distro mode (provided by ass-assets package).")
+        return
+    manifest = json.loads((proj_dir / "meta" / "9slice_manifest.json").read_text(encoding="utf-8"))
     dl_dir = proj_dir / "downloads"
     for pack in manifest.get("packs", []):
         download_file(pack["download_url"], dl_dir / f"{pack['id']}.zip", sha256=pack.get("sha256", ""))
@@ -155,25 +163,22 @@ def do_setup(context, proj, proj_dir: Path) -> None:
 
 
 def do_install(context, proj, proj_dir: Path) -> None:
-    manifest_path = proj_dir / "meta" / "9slice_manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if context.options.dist == "distro":
+        logger.info("[assets] Skipping staging in distro mode (provided by ass-assets package).")
+        return
+    manifest = json.loads((proj_dir / "meta" / "9slice_manifest.json").read_text(encoding="utf-8"))
     dl_dir = proj_dir / "downloads"
-
     if context.options.dist == "distro":
         cli_prefix = getattr(context.options, "install_prefix", None)
-        root = resolve_install_root(Path("/usr"), cli_prefix)
-        out_assets = root / "share" / "ass" / "assets"
+        out_assets = resolve_install_root(Path("/usr"), cli_prefix) / "share" / "ass" / "assets"
     else:
         out_assets = get_project_install_dir(context, proj.name)
 
     out_9slice = out_assets / "9slice"
-    total = 0
-    for pack in manifest.get("packs", []):
-        total += _stage_pack(pack, dl_dir / f"{pack['id']}.zip", out_9slice)
+    total = sum(_stage_pack(pack, dl_dir / f"{pack['id']}.zip", out_9slice) for pack in manifest.get("packs", []))
     logger.info(f"[assets] Staged {total} 9-slice frames into {out_9slice}")
 
     fonts_path = proj_dir / "meta" / "fonts_manifest.json"
     if fonts_path.is_file():
-        fonts_manifest = json.loads(fonts_path.read_text(encoding="utf-8"))
-        n_fonts = _stage_fonts(fonts_manifest, dl_dir, out_assets / "fonts")
+        n_fonts = _stage_fonts(json.loads(fonts_path.read_text(encoding="utf-8")), dl_dir, out_assets / "fonts")
         logger.info(f"[assets] Staged {n_fonts} font file(s) into {out_assets / 'fonts'}")
