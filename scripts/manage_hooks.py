@@ -23,8 +23,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from manage_lib.build_helpers import get_project_install_dir
-from manage_lib.utils import create_zip_archive, download_file, resolve_install_root
+from manage_lib.builders.build_helpers import get_project_install_dir
+from manage_lib.core.utils import create_zip_archive, download_file, resolve_install_root
 
 logger = logging.getLogger(__name__)
 
@@ -194,4 +194,9 @@ def do_install(context, proj, proj_dir: Path) -> None:
     if inst_dir.exists():
         shutil.rmtree(inst_dir)
     shutil.copytree(stage, inst_dir, symlinks=True)
+    root_lic = context.paths.workspace_dir / "ass-desktop" / "LICENSE"
+    if (proj_dir / "LICENSE").is_file():
+        shutil.copy2(proj_dir / "LICENSE", inst_dir / "LICENSE")
+    elif root_lic.is_file():
+        shutil.copy2(root_lic, inst_dir / "LICENSE")
     logger.info(f"[assets] Installed {stage} -> {inst_dir}")
