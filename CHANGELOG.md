@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## v0.5.4
+
+Build system adaptations.
+
 ## v0.5.0
 
 First compilable thing, mostly advanced Hello World.
