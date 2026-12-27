@@ -24,7 +24,7 @@ import zipfile
 from pathlib import Path
 
 from manage_lib.builders.build_helpers import get_project_install_dir
-from manage_lib.core.utils import create_zip_archive, download_file, resolve_install_root
+from manage_lib.core.utils import create_zip_archive, download_file
 
 logger = logging.getLogger(__name__)
 
@@ -132,12 +132,20 @@ def _stage_fonts(fonts_manifest: dict, dl_dir: Path, out_fonts: Path) -> int:
             logger.warning(f"[assets] Missing font archive {zip_path}; run 'manage.py setup assets' first.")
             continue
         wanted = {f.lower() for f in font.get("files", [])}
+        preserve_subdirs = bool(font.get("preserve_subdirs", False))
+        strip_prefix = str(font.get("strip_prefix", ""))
         with zipfile.ZipFile(zip_path, "r") as zf:
             for name in sorted(zf.namelist()):
                 if name.endswith("/"):
                     continue
                 base = Path(name).name
-                if base.lower() in wanted:
+                rel = name[len(strip_prefix) :] if (strip_prefix and name.startswith(strip_prefix)) else name
+                if preserve_subdirs and rel.lower() in wanted:
+                    dst = out_fonts / rel
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    dst.write_bytes(zf.read(name))
+                    count += 1
+                elif not preserve_subdirs and base.lower() in wanted:
                     (out_fonts / base).write_bytes(zf.read(name))
                     count += 1
                 elif base.lower().startswith(("license", "ofl", "copying")):
@@ -152,7 +160,7 @@ def do_setup(context, proj, proj_dir: Path) -> None:
         logger.info("[assets] Skipping downloads in distro mode (provided by ass-assets package).")
         return
     manifest = json.loads((proj_dir / "meta" / "9slice_manifest.json").read_text(encoding="utf-8"))
-    dl_dir = proj_dir / "download"
+    dl_dir = context.paths.workspace_dir / "download"
     for pack in manifest.get("packs", []):
         download_file(pack["download_url"], dl_dir / f"{pack['id']}.zip", sha256=pack.get("sha256", ""))
 
@@ -163,12 +171,12 @@ def do_setup(context, proj, proj_dir: Path) -> None:
             download_file(font["download_url"], dl_dir / f"font_{font['id']}.zip", sha256=font.get("sha256", ""))
 
 
-def do_build(context, proj, proj_dir: Path) -> None:
+def do_make(context, proj, proj_dir: Path) -> None:
     if context.options.dist == "distro":
         logger.info("[assets] Skipping staging in distro mode (provided by ass-assets package).")
         return
     manifest = json.loads((proj_dir / "meta" / "9slice_manifest.json").read_text(encoding="utf-8"))
-    dl_dir = proj_dir / "download"
+    dl_dir = context.paths.workspace_dir / "download"
     stage = proj_dir / "build" / "stage"
     if stage.exists():
         shutil.rmtree(stage)
